@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Velo-Instrument</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Velo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="row between">
+    <div><b>VELO-INSTRUMENT</b><div class="muted small"><span id="clock">--:--</span> · <button class="link" id="tyreMini">Tyres: not checked</button></div></div>
+    <span id="gps" class="pill warn">GPS standby</span>
+  </div>
+  <nav class="grid5">
+    <button class="btn" id="bSim">Simulate</button>
+    <button class="btn" id="bVoice">Voice: on</button>
+    <button class="btn" id="bTyres">Tyres</button>
+    <button class="btn" id="bWake">Wake: off</button>
+    <button class="btn" id="bTheme">Night</button>
+  </nav>
+</header>
+<main>
+  <section>
+    <div class="card center">
+      <div class="row between small bold"><span>LIVE MPH</span><span id="apState" class="pill">Auto-pause on</span><span class="blue">▲ AVG</span></div>
+      <svg id="dial" viewBox="0 0 320 320" role="img" aria-label="Speedometer">
+        <circle cx="160" cy="160" r="150" class="face"/>
+        <g id="ticks"></g>
+        <path id="avgBug" d="M160 24l-8-13h16z" class="avg"/>
+        <rect x="102" y="184" width="116" height="56" rx="10" class="box"/>
+        <text id="speed" x="160" y="218" class="speed">0.0</text>
+        <text x="160" y="233" class="unit">MILES / HR</text>
+        <path id="needle" d="M160 30l5 130h-10z" class="needle"/>
+        <circle cx="160" cy="160" r="12" class="hub"/>
+      </svg>
+      <div class="grid3"><button class="btn big good span2" id="bStart">Start ride</button><button class="btn big" id="bReset">Reset</button></div>
+    </div>
+    <div class="card grid2">
+      <div class="stat"><label>Distance</label><div><b id="dist">0.00</b> mi</div></div>
+      <div class="stat"><label>Moving time</label><div><b id="moving">00:00:00</b></div><div class="small muted">Elapsed <span id="elapsed">00:00:00</span> · <input type="checkbox" id="autopause" checked aria-label="Auto-pause"> auto</div></div>
+      <div class="stat"><label>Avg / max mph</label><div><b id="avg" class="blue">0.0</b> / <span id="max">0.0</span></div></div>
+      <div class="stat"><label>Altitude / ascent ft</label><div><b id="alt">---</b> <span class="green">+<span id="ascent">0</span></span></div></div>
+      <div class="stat span2 row between"><div><label>Gradient</label><div id="gradLabel">Flat / rolling</div></div><div><b id="grad">0.0</b> %</div></div>
+    </div>
+  </section>
+  <section class="card" id="mapCard">
+    <div class="row wrap">
+      <label class="btn accent">Load GPX<input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" hidden></label>
+      <button class="btn" id="bDemo">Demo route</button>
+      <button class="btn" id="bClear">Clear route</button>
+      <button class="btn" id="bTest">Test alert</button>
+      <span id="routeBadge" class="pill" hidden></span>
+    </div>
+    <div id="map">
+      <canvas id="tiles"></canvas><canvas id="overlay"></canvas>
+      <div class="zoom"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="bCentre" aria-label="Centre on me">◎</button></div>
+      <div id="offBanner" hidden></div>
+      <div id="mapNote" hidden>Offline: no background map for this area</div>
+      <div class="attrib">© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)</div>
+    </div>
+    <div class="stat"><div class="row between small bold"><span id="routeName">Elevation profile</span><span id="elevRange" class="muted"></span></div><canvas id="elev"></canvas></div>
+    <div class="row between wrap"><span class="small muted"><span id="pinCount">0</span> pins · <span id="ptCount">0</span> points</span><span class="row"><button class="btn" id="bPin">Drop pin</button><button class="btn" id="bExport">Export GPX</button></span></div>
+  </section>
+</main>
+
+<dialog id="pinDlg" class="card">
+  <h3>Drop pin here</h3>
+  <div class="grid2"><button class="btn big" data-pin="Cafe / Water">Cafe / Water</button><button class="btn big" data-pin="Gravel / Hazard">Gravel / Hazard</button><button class="btn big" data-pin="Gate / Grid">Gate / Grid</button><button class="btn big" data-pin="Summit / View">Summit / View</button></div>
+  <form method="dialog"><button class="btn">Cancel</button></form>
+</dialog>
+
+<dialog id="tyreDlg" class="card">
+  <h3>Tyre pressure</h3>
+  <div class="small muted" id="lastChecked">Last checked: never</div>
+  <div class="grid2"><div class="stat center"><label>Front</label><div><b id="fPsi">--</b> psi</div><div class="small" id="fBar"></div></div><div class="stat center"><label>Rear</label><div><b id="rPsi">--</b> psi</div><div class="small" id="rBar"></div></div></div>
+  <div id="tyreWarn" class="warnbox" hidden></div>
+  <div class="grid2">
+    <label>Rider weight<input type="number" id="rider" value="78" step="0.1" inputmode="decimal"></label>
+    <label>Units<select id="wUnit"><option value="kg">kg</option><option value="lbs">lbs</option></select></label>
+    <label>Bike + gear<input type="number" id="bike" value="9.5" step="0.1" inputmode="decimal"></label>
+    <label>Tyre width <span id="widthVal">28 mm</span><input type="range" id="width" min="23" max="55" value="28"></label>
+    <label>Setup<select id="setup"><option value="tubeless">Tubeless (hooked)</option><option value="hookless">Tubeless (hookless)</option><option value="tube">Inner tube</option></select></label>
+    <label>Surface<select id="surface"><option value="dry">Dry tarmac</option><option value="wet">Wet tarmac</option><option value="gravel">Gravel</option></select></label>
+  </div>
+  <p class="small muted">A starting estimate only. Never exceed the limits printed by your tyre and rim makers.</p>
+  <div class="row between"><form method="dialog"><button class="btn">Close</button></form><button class="btn good" id="bSaveTyre">Save and log check</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script src="core.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
