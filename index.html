@@ -14,62 +14,75 @@
 </head>
 <body>
 <header>
-  <div class="row between">
-    <div><b>VELO-INSTRUMENT</b><div class="muted small"><span id="clock">--:--</span> · <button class="link" id="tyreMini">Tyres: not checked</button></div></div>
-    <span id="gps" class="pill warn">GPS standby</span>
-  </div>
-  <nav class="grid5">
-    <button class="btn" id="bSim">Simulate</button>
-    <button class="btn" id="bVoice">Voice: on</button>
-    <button class="btn" id="bTyres">Tyres</button>
-    <button class="btn" id="bWake">Wake: off</button>
-    <button class="btn" id="bTheme">Night</button>
-  </nav>
-<button id="recWarn" class="recwarn" hidden>NOT RECORDING. You are moving but the ride is paused. Tap to start.</button>
+  <b>VELO</b>
+  <span class="muted small" id="clock">--:--</span>
+  <span id="apState" class="muted small">Auto-pause on</span>
+  <span id="gps" class="pill warn">GPS standby</span>
 </header>
+<button id="recWarn" class="recwarn" hidden>NOT RECORDING. You are moving but the ride is paused. Tap to start.</button>
+<div id="offBanner" hidden></div>
+
 <main>
-  <section>
-    <div class="card center">
-      <div class="row between small bold"><span>LIVE MPH</span><span id="apState" class="pill">Auto-pause on</span><span class="blue">▲ AVG</span></div>
-      <svg id="dial" viewBox="0 0 320 320" role="img" aria-label="Speedometer">
-        <circle cx="160" cy="160" r="150" class="face"/>
-        <g id="ticks"></g>
-        <path id="avgBug" d="M160 24l-8-13h16z" class="avg"/>
-        <rect x="102" y="184" width="116" height="56" rx="10" class="box"/>
-        <text id="speed" x="160" y="218" class="speed">0.0</text>
-        <text x="160" y="233" class="unit">MILES / HR</text>
-        <path id="needle" d="M160 30l5 130h-10z" class="needle"/>
-        <circle cx="160" cy="160" r="12" class="hub"/>
-      </svg>
-      <div class="grid3"><button class="btn big good span2" id="bStart">Start ride</button><button class="btn big" id="bReset">Reset</button></div>
+  <section id="tab-ride" class="ride">
+    <div class="hero"><div id="speed" class="speed dim">0.0</div><div class="small bold muted">MPH</div></div>
+    <div class="grid2 tiles">
+      <div class="stat"><label>Distance mi</label><b id="dist">0.00</b></div>
+      <div class="stat"><label>Moving time</label><b id="moving">00:00:00</b></div>
+      <div class="stat"><label>Average mph</label><b id="avg" class="blue">0.0</b></div>
+      <div class="stat"><label>Max mph</label><b id="max">0.0</b></div>
     </div>
-    <div class="card grid2">
-      <div class="stat"><label>Distance</label><div><b id="dist">0.00</b> mi</div></div>
-      <div class="stat"><label>Moving time</label><div><b id="moving">00:00:00</b></div><div class="small muted">Elapsed <span id="elapsed">00:00:00</span> · <input type="checkbox" id="autopause" checked aria-label="Auto-pause"> auto</div></div>
-      <div class="stat"><label>Avg / max mph</label><div><b id="avg" class="blue">0.0</b> / <span id="max">0.0</span></div></div>
-      <div class="stat"><label>Altitude / ascent ft</label><div><b id="alt">---</b> <span class="green">+<span id="ascent">0</span></span></div></div>
-      <div class="stat span2 row between"><div><label>Gradient</label><div id="gradLabel">Flat / rolling</div></div><div><b id="grad">0.0</b> %</div></div>
-    </div>
+    <div class="small muted center">Elapsed <span id="elapsed">00:00:00</span> · Altitude <span id="alt">---</span> ft · Climb <span id="ascent">0</span> ft · <span id="grad">0.0</span>% <span id="gradLabel"></span></div>
+    <button class="btn start good" id="bStart">Start ride</button>
   </section>
-  <section class="card" id="mapCard">
-    <div class="row wrap">
-      <label class="btn accent">Load GPX<input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" hidden></label>
-      <button class="btn" id="bDemo">Demo route</button>
-      <button class="btn" id="bClear">Clear route</button>
-      <button class="btn" id="bTest">Test alert</button>
-      <span id="routeBadge" class="pill" hidden></span>
+
+  <section id="tab-map" class="mapTab" hidden>
+    <div id="mapCard" class="mapwrap">
+      <div id="map">
+        <canvas id="tiles"></canvas><canvas id="overlay"></canvas>
+        <div class="zoom"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="bCentre" aria-label="Centre on me">◎</button></div>
+        <button class="btn pinbtn" id="bPin">Drop pin</button>
+        <span id="routeBadge" class="pill badge" hidden></span>
+        <div id="mapNote" hidden>Offline: no background map for this area</div>
+        <div class="attrib">© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)</div>
+      </div>
     </div>
-    <div id="map">
-      <canvas id="tiles"></canvas><canvas id="overlay"></canvas>
-      <div class="zoom"><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="bCentre" aria-label="Centre on me">◎</button></div>
-      <div id="offBanner" hidden></div>
-      <div id="mapNote" hidden>Offline: no background map for this area</div>
-      <div class="attrib">© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)</div>
+    <div class="elevbox"><div class="row between small bold"><span id="routeName">Elevation profile</span><span id="elevRange" class="muted"></span></div><canvas id="elev"></canvas></div>
+  </section>
+
+  <section id="tab-more" class="more" hidden>
+    <div class="grid2">
+      <button class="btn big" id="bTyres">Tyre pressure</button>
+      <label class="btn big accent">Load GPX route<input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" hidden></label>
+      <button class="btn big" id="bClear">Clear route</button>
+      <button class="btn big" id="bExport">Export ride GPX</button>
+      <button class="btn big" id="bVoice">Voice: on</button>
+      <button class="btn big" id="bWake">Wake: off</button>
+      <button class="btn big" id="bTheme">Night</button>
+      <label class="btn big"><input type="checkbox" id="autopause" checked> Auto-pause</label>
     </div>
-    <div class="stat"><div class="row between small bold"><span id="routeName">Elevation profile</span><span id="elevRange" class="muted"></span></div><canvas id="elev"></canvas></div>
-    <div class="row between wrap"><span class="small muted"><span id="pinCount">0</span> pins · <span id="ptCount">0</span> points</span><span class="row"><button class="btn" id="bPin">Drop pin</button><button class="btn" id="bExport">Export GPX</button></span></div>
+    <div class="stat small"><button class="link" id="tyreMini">Tyres: not checked</button><br><span id="pinCount">0</span> pins · <span id="ptCount">0</span> recorded points</div>
+    <button class="btn danger" id="bReset">Delete this ride</button>
+    <div class="stat small about">
+      <b>How to use</b>
+      <ol>
+        <li>Open the app from your home screen and allow location.</li>
+        <li>Optional: Load GPX route, then check the map before you set off.</li>
+        <li>Tap Start ride. Keep the screen on and the app open. It cannot record while the phone is locked.</li>
+        <li>Rides save on this phone. Export the GPX before clearing browser data.</li>
+      </ol>
+      <b>Good to know</b>
+      <ul>
+        <li>Offline, the map shows only areas and zoom levels you viewed online first.</li>
+        <li>Climb and altitude come from phone GPS and are approximate.</li>
+        <li>Tyre pressures are an estimate. Never exceed your tyre and rim makers' limits.</li>
+      </ul>
+    </div>
   </section>
 </main>
+
+<nav id="bottom">
+  <button id="nav-ride" class="on">Ride</button><button id="nav-map">Map</button><button id="nav-more">More</button>
+</nav>
 
 <dialog id="pinDlg" class="card">
   <h3>Drop pin here</h3>

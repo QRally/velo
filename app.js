@@ -23,11 +23,11 @@ const put = (key, value) => write('kv', s => s.put(value, key));
 
 // ---------- state ----------
 let ride = Core.newRide(), track = [], pins = [], route = null;
-let running = false, sim = null, speedMph = 0, lastFix = null, lastTick = Date.now(), altitude = null;
+let running = false, speedMph = 0, lastFix = null, lastTick = Date.now(), altitude = null;
 let watchId = null, voice = true, wantWake = false, wakeLock = null, offRoute = false, offCount = 0, lastAlert = 0, along = null, lastClimb = 0;
 const tracker = Core.tracker();
 
-const saveRide = () => { if (!sim) put('ride', { ride, pins, running, at: Date.now() }); };
+const saveRide = () => { put('ride', { ride, pins, running, at: Date.now() }); };
 
 function toast(text, ms = 3000) {
   const el = $('toast'); el.textContent = text; el.hidden = false;
@@ -40,25 +40,12 @@ function say(text) {
 }
 function gpsBadge(text, kind) { $('gps').textContent = text; $('gps').className = 'pill ' + kind; }
 
-// ---------- dial ----------
-const angle = mph => -135 + Math.max(0, Math.min(40, mph)) / 40 * 270;
-(function ticks() {
-  let svg = '';
-  for (let m = 0; m <= 40; m++) {
-    const a = angle(m), major = m % 5 === 0, r = (a - 90) * Math.PI / 180;
-    svg += `<line x1="160" y1="20" x2="160" y2="${major ? 38 : 28}" stroke-width="${major ? 3 : 1}" transform="rotate(${a} 160 160)"/>`;
-    if (major) svg += `<text x="${160 + 104 * Math.cos(r)}" y="${165 + 104 * Math.sin(r)}">${m}</text>`;
-  }
-  $('ticks').innerHTML = svg;
-})();
-
 // ---------- display ----------
 const hms = s => [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
 function render() {
   const avg = ride.moving > 0 ? ride.dist / (ride.moving / 3600) : 0;
-  $('needle').setAttribute('transform', `rotate(${angle(speedMph)} 160 160)`);
-  $('avgBug').setAttribute('transform', `rotate(${angle(avg)} 160 160)`);
   $('speed').textContent = speedMph.toFixed(1);
+  $('speed').classList.toggle('dim', !running);
   $('dist').textContent = ride.dist.toFixed(2);
   $('moving').textContent = hms(ride.moving);
   $('elapsed').textContent = hms(ride.elapsed);
@@ -72,7 +59,7 @@ function render() {
   $('pinCount').textContent = pins.length;
   $('ptCount').textContent = track.length;
   $('bStart').textContent = running ? 'Pause ride' : ride.elapsed ? 'Resume ride' : 'Start ride';
-  $('bStart').className = 'btn big span2 ' + (running ? 'paused' : 'good');
+  $('bStart').className = 'btn start ' + (running ? 'paused' : 'good');
 }
 
 function drawElevation() {
@@ -105,19 +92,10 @@ function clearAlert() { offRoute = false; offCount = 0; $('offBanner').hidden = 
 function setRoute(r, save) {
   route = r; along = null; clearAlert();
   $('routeName').textContent = r ? `${r.name} (${(r.points[r.points.length - 1].d / Core.M_PER_MILE).toFixed(1)} mi)` : 'Elevation profile';
-  $('routeBadge').hidden = !r; $('routeBadge').textContent = 'Route loaded'; $('routeBadge').className = 'pill';
+  $('routeBadge').hidden = !r; $('routeBadge').textContent = 'Route loaded'; $('routeBadge').className = 'pill badge';
   VeloMap.set({ route: r ? r.points : [] });
-  if (save && !sim) put('route', r);
+  if (save) put('route', r);
   drawElevation();
-}
-function demoRoute() {
-  const raw = [[52.1136,-4.0785,125],[52.1165,-4.072,140],[52.121,-4.0615,175],[52.1265,-4.049,225],[52.1315,-4.035,285],[52.134,-4.021,322],[52.129,-4.012,290],[52.1215,-4.0165,240],[52.1155,-4.028,195],[52.1105,-4.043,162],[52.1085,-4.0595,142],[52.1108,-4.0715,130],[52.1136,-4.0785,125]];
-  let d = 0;
-  const points = raw.map(([lat, lng, alt], i) => {
-    if (i) d += Core.distance({ lat: raw[i - 1][0], lng: raw[i - 1][1] }, { lat, lng });
-    return { lat, lng, alt, d };
-  });
-  return { name: 'Demo loop (straight lines, not roads)', points };
 }
 function checkRoute(fix) {
   if (!route) return;
@@ -129,7 +107,7 @@ function checkRoute(fix) {
   if (offCount >= 3) { offRoute = out; offCount = 0; if (!out) say('Back on route.'); lastAlert = 0; }
   $('offBanner').hidden = !offRoute; $('mapCard').classList.toggle('off', offRoute);
   $('routeBadge').textContent = offRoute ? 'Off route' : out ? 'Checking…' : 'On route';
-  $('routeBadge').className = 'pill ' + (offRoute ? 'bad' : out ? 'warn' : 'ok');
+  $('routeBadge').className = 'pill badge ' + (offRoute ? 'bad' : out ? 'warn' : 'ok');
   if (offRoute) {
     $('offBanner').textContent = `OFF ROUTE ${Math.round(n.off)} m`;
     if (Date.now() - lastAlert > 20000) { lastAlert = Date.now(); say(`Off route by ${Math.round(n.off)} metres.`); navigator.vibrate?.([200, 100, 200]); }
@@ -139,14 +117,14 @@ function checkRoute(fix) {
 // ---------- GPS ----------
 function onFix(fix, heading) {
   const out = tracker.add(ride, fix, running);
-  if (!out.good) { if (!sim) gpsBadge(`Weak GPS ±${Math.round(fix.acc)} m`, 'warn'); return; }
+  if (!out.good) { gpsBadge(`Weak GPS ±${Math.round(fix.acc)} m`, 'warn'); return; }
   const previous = lastFix;
   lastFix = fix; speedMph = out.mph; altitude = fix.alt;
-  if (!sim) gpsBadge(`GPS locked ±${Math.round(fix.acc)} m`, 'ok');
+  gpsBadge(`GPS locked ±${Math.round(fix.acc)} m`, 'ok');
   if (out.point) {
     const p = { lat: fix.lat, lng: fix.lng, alt: fix.alt, t: fix.t, seg: ride.seg };
     track.push(p);
-    if (!sim) { write('points', s => s.add(p)); saveRide(); }
+    write('points', s => s.add(p)); saveRide();
     const mile = Math.floor(ride.dist);
     if (mile > ride.mile) { ride.mile = mile; say(`${mile} ${mile === 1 ? 'mile' : 'miles'}. Average ${(ride.dist / Math.max(1, ride.moving) * 3600).toFixed(1)} miles per hour.`); }
     if (ride.grad >= 7.5 && fix.t - lastClimb > 60000) { lastClimb = fix.t; say(`Steep climb, ${Math.round(ride.grad)} percent.`); }
@@ -162,11 +140,9 @@ function startGPS() {
   if (watchId !== null) return;
   gpsBadge('Finding GPS…', 'warn');
   watchId = navigator.geolocation.watchPosition(pos => {
-    if (sim) return;
     const c = pos.coords;
     onFix({ lat: c.latitude, lng: c.longitude, t: pos.timestamp || Date.now(), acc: c.accuracy, alt: c.altitude, altAcc: c.altitudeAccuracy, speed: c.speed }, c.heading);
   }, err => {
-    if (sim) return;
     if (err.code === 1) { stopGPS(); gpsBadge('Location blocked', 'bad'); toast('Allow location for this app in your phone settings, then try again.', 7000); }
     else gpsBadge('GPS signal lost', 'bad');
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
@@ -177,7 +153,8 @@ function stopGPS() { if (watchId !== null) navigator.geolocation.clearWatch(watc
 function setRunning(on) {
   tick();
   running = on; speedMph = 0; tracker.break();
-  if (on) { if (ride.elapsed) ride.seg++; if (!sim) { startGPS(); setWake(true); navigator.storage?.persist?.(); } }
+  if (on) VeloMap.follow = true;
+  if (on) { if (ride.elapsed) ride.seg++; startGPS(); setWake(true); navigator.storage?.persist?.(); }
   saveRide(); render();
 }
 function tick() {
@@ -186,7 +163,7 @@ function tick() {
   const fresh = lastFix && now - lastFix.t < 5000;
   if (!fresh) speedMph = 0;
   const warn = $('recWarn');
-  if (!running && !sim && fresh && speedMph >= 5) {
+  if (!running && fresh && speedMph >= 5) {
     warn.hidden = false;
     if (Date.now() - (tick.said || 0) > 60000) { tick.said = Date.now(); say('Ride is not recording.'); navigator.vibrate?.(300); }
   } else warn.hidden = true;
@@ -199,38 +176,6 @@ function tick() {
   $('apState').textContent = !auto ? 'Auto-pause off' : paused ? 'Auto-paused' : 'Auto-pause on';
 }
 
-// ---------- simulation (never saved, real ride restored afterwards) ----------
-function startSim() {
-  if (running) return toast('Pause your ride before simulating.');
-  stopGPS();
-  sim = { backup: { ride, track, pins, route, altitude, lastFix }, metres: 0, detour: 0 };
-  ride = Core.newRide(); track = []; pins = [];
-  if (!route) setRoute(demoRoute());
-  VeloMap.follow = true; VeloMap.set({ track, pins });
-  $('bSim').textContent = 'Stop sim'; $('bSim').classList.add('on'); gpsBadge('SIMULATION', 'warn');
-  setRunning(true);
-  const stepSim = () => {
-    const pts = route.points, total = pts[pts.length - 1].d || 1, d = sim.metres % total;
-    let i = 1; while (i < pts.length - 1 && pts[i].d < d) i++;
-    const a = pts[i - 1], b = pts[i], t = (d - a.d) / ((b.d - a.d) || 1), shift = sim.detour > 0 ? (sim.detour--, 0.0018) : 0;
-    onFix({ lat: a.lat + (b.lat - a.lat) * t + shift, lng: a.lng + (b.lng - a.lng) * t, t: Date.now(), acc: 5,
-      alt: a.alt == null || b.alt == null ? null : a.alt + (b.alt - a.alt) * t, altAcc: 5, speed: 7.5 }, -1);
-    sim.metres += 7.5;
-  };
-  stepSim(); sim.timer = setInterval(stepSim, 1000);
-}
-function stopSim() {
-  clearInterval(sim.timer);
-  const b = sim.backup;
-  running = false; speedMph = 0; tracker.break();
-  ({ ride, track, pins, altitude, lastFix } = b);
-  sim = null;
-  setRoute(b.route);
-  VeloMap.set({ track, pins, rider: lastFix });
-  $('bSim').textContent = 'Simulate'; $('bSim').classList.remove('on'); $('apState').textContent = 'Auto-pause on';
-  gpsBadge('GPS standby', 'warn'); render(); toast('Simulation cleared. Your own ride is unchanged.');
-}
-
 // ---------- pins and export ----------
 function dropPin(name) {
   $('pinDlg').close();
@@ -238,7 +183,6 @@ function dropPin(name) {
   VeloMap.set({ pins }); saveRide(); render(); toast(`Pin dropped: ${name}`);
 }
 async function exportGPX() {
-  if (sim) return toast('Stop the simulation first.');
   if (track.length < 2 && !pins.length) return toast('Ride or drop a pin first.');
   const name = `velo-ride-${new Date(track[0]?.t || pins[0].t).toISOString().slice(0, 10)}.gpx`;
   const file = new File([Core.toGPX(track, pins)], name, { type: 'application/gpx+xml' });
@@ -291,33 +235,35 @@ function showTyreStatus() {
   $('lastChecked').textContent = `Last checked: ${tyreChecked.at}`;
 }
 
+// ---------- tabs ----------
+let pendingFit = null;
+const fitMap = pts => { if ($('tab-map').hidden) pendingFit = pts; else VeloMap.fit(pts); };
+function showTab(name) {
+  for (const t of ['ride', 'map', 'more']) { $('tab-' + t).hidden = t !== name; $('nav-' + t).classList.toggle('on', t === name); }
+  try { localStorage.setItem('veloTab', name); } catch (e) {}
+  if (name === 'map') requestAnimationFrame(() => { drawElevation(); if (pendingFit) { VeloMap.fit(pendingFit); pendingFit = null; } else VeloMap.set({}); });
+}
+for (const t of ['ride', 'map', 'more']) $('nav-' + t).onclick = () => showTab(t);
+
 // ---------- wiring ----------
-$('bStart').onclick = () => sim ? stopSim() : setRunning(!running);
+$('bStart').onclick = () => setRunning(!running);
 $('bReset').onclick = () => {
-  if (sim) return stopSim();
   if ((track.length || pins.length || ride.elapsed) && !confirm('Delete this ride and its pins? Export it first if you want to keep it.')) return;
   setRunning(false); ride = Core.newRide(); track = []; pins = []; along = null;
   write('points', s => s.clear()); saveRide(); VeloMap.set({ track, pins }); drawElevation(); render();
 };
-$('bSim').onclick = () => sim ? stopSim() : startSim();
-$('bTest').onclick = () => {
-  if (!sim) startSim();
-  if (sim) { sim.detour = 10; toast('Simulating a detour…'); }
-};
-$('bDemo').onclick = () => { if (!sim) { setRoute(demoRoute(), true); VeloMap.fit(route.points); } };
-$('bClear').onclick = () => { if (!sim && route && confirm('Remove the loaded route?')) setRoute(null, true); };
+$('bClear').onclick = () => { if (route && confirm('Remove the loaded route?')) setRoute(null, true); };
 $('gpxFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
-  if (sim) stopSim();
   const r = Core.parseGPX(await file.text(), file.name.replace(/\.gpx$/i, ''));
   if (!r) return toast('No route found in that file.');
-  setRoute(r, true); VeloMap.fit(r.points); toast(`Loaded ${r.name}`);
+  setRoute(r, true); fitMap(r.points); toast(`Loaded ${r.name}`);
 };
-$('bCentre').onclick = () => { if (!sim) startGPS(); VeloMap.recentre(); };
+$('bCentre').onclick = () => { startGPS(); VeloMap.recentre(); };
 $('recWarn').onclick = () => setRunning(true);
 $('bPin').onclick = () => {
-  if (!lastFix || (!sim && Date.now() - lastFix.t > 15000)) { if (!sim) startGPS(); return toast('Waiting for GPS. Try again once locked.'); }
+  if (!lastFix || Date.now() - lastFix.t > 15000) { startGPS(); return toast('Waiting for GPS. Try again once locked.'); }
   $('pinDlg').showModal();
 };
 document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => dropPin(b.dataset.pin));
@@ -368,8 +314,8 @@ addEventListener('resize', drawElevation);
   }
   calcTyre();
   VeloMap.set({ track, pins });
-  if (track.length) { VeloMap.fit(track); if (!resume) toast('Your saved ride is restored. Tap Resume to carry on.', 5000); }
-  else if (route) VeloMap.fit(route.points);
+  if (track.length) { fitMap(track); if (!resume) toast('Your saved ride is restored. Tap Resume to carry on.', 5000); }
+  else if (route) fitMap(route.points);
   render();
   if (resume) { setRunning(true); toast('Ride resumed automatically after the app reloaded.', 6000); }
   else startGPS();
@@ -380,5 +326,6 @@ addEventListener('resize', drawElevation);
   }, 1000);
   $('clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   document.body.dataset.ready = '1';
+  showTab('ride');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => toast('Offline mode needs the app to be served over HTTPS.', 6000));
 })();
