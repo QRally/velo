@@ -1,5 +1,5 @@
 // Change VERSION whenever you edit any app file, so phones pick up the update.
-const VERSION = 'velo-v4';
+const VERSION = 'velo-v6';
 const TILES = 'velo-tiles';
 const SHELL = ['./', 'index.html', 'styles.css', 'core.js', 'map.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

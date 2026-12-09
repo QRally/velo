@@ -63,7 +63,7 @@ const VeloMap = (() => {
       }
     document.getElementById('mapNote').hidden = !(missing && !shown);
     const at = p => { const q = project(p); return { x: q.x - left, y: q.y - top }; };
-    line(data.route, at, '#2563eb', 5, [8, 6]);
+    line(data.route, at, '#38bdf8', 5, [8, 6]);
     line(data.track, at, '#ea580c', 4);
     ox.font = '800 11px system-ui'; ox.textAlign = 'center';
     for (const p of data.pins) {

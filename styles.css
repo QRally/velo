@@ -1,6 +1,7 @@
 
-:root{--bg:#f4f4f5;--panel:#fff;--sub:#f8fafc;--text:#09090b;--muted:#52525b;--line:#18181b;--soft:#e4e4e7;--accent:#c2410c;--blue:#0369a1;--good:#15803d;--warn:#b45309;--bad:#dc2626}
-body.night{--bg:#050505;--panel:#0f0a0a;--sub:#170d0d;--text:#fca5a5;--muted:#f87171;--line:#991b1b;--soft:#450a0a;--accent:#b45309;--blue:#ef4444;--good:#92400e;--warn:#b45309;--bad:#ef4444}
+:root{--bg:#0b0d10;--panel:#14181d;--sub:#1a1f26;--text:#f5f7fa;--muted:#8b95a1;--line:#2b333d;--soft:#242b34;--accent:#ff7a1a;--blue:#38bdf8;--good:#16a34a;--warn:#d97706;--bad:#ef4444;--ring:#262d36}
+body.light{--bg:#f4f4f5;--panel:#fff;--sub:#f8fafc;--text:#09090b;--muted:#52525b;--line:#18181b;--soft:#e4e4e7;--accent:#c2410c;--blue:#0369a1;--good:#15803d;--warn:#b45309;--bad:#dc2626;--ring:#e4e4e7}
+body.night{--bg:#050505;--panel:#0f0a0a;--sub:#170d0d;--text:#fca5a5;--muted:#f87171;--line:#991b1b;--soft:#450a0a;--accent:#b45309;--blue:#ef4444;--good:#92400e;--warn:#b45309;--bad:#ef4444;--ring:#450a0a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -21,6 +22,8 @@ main>section{height:100%}
 .mapwrap.off{border-color:var(--bad);box-shadow:0 0 0 4px #dc262666}
 #map{position:relative;flex:1;border-radius:10px;overflow:hidden;background:var(--soft);touch-action:none}
 #map canvas{position:absolute;inset:0;width:100%;height:100%}
+#tiles{filter:brightness(.82) contrast(1.05)}
+body.light #tiles{filter:none}
 body.night #tiles{filter:invert(1) hue-rotate(180deg) brightness(.7) sepia(.6) saturate(2)}
 .zoom{position:absolute;left:8px;top:8px;display:grid;gap:6px}.zoom .btn{width:42px;font-size:18px}
 .pinbtn{position:absolute;right:8px;bottom:22px}
@@ -48,6 +51,7 @@ nav#bottom button.on{color:var(--text);box-shadow:inset 0 3px var(--accent)}
 .pill{font-size:11px;font-weight:800;border:1px solid currentColor;border-radius:99px;padding:2px 8px}
 .pill.warn{color:var(--warn)}.pill.ok{color:var(--good)}.pill.bad{color:var(--bad)}
 body.night .pill.ok{color:#f59e0b}
+body:not(.light):not(.night) .pill.ok{color:#4ade80}
 .recwarn{display:block;width:100%;background:#dc2626;color:#fff;border:0;padding:12px;font:900 14px system-ui}
 #offBanner{background:#dc2626;color:#fff;text-align:center;padding:10px;font:900 18px system-ui}
 .attrib{position:absolute;right:0;bottom:0;font-size:9px;background:#fffc;color:#000;padding:1px 4px}
@@ -60,3 +64,23 @@ input[type=number],select{display:block;width:100%;font:700 16px system-ui;backg
 input[type=range]{display:block;width:100%;height:40px;accent-color:var(--accent)}
 .warnbox{border:2px solid var(--bad);border-radius:8px;padding:8px;font-size:12px}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:max-content;max-width:92vw;background:#18181b;color:#fff;border-radius:10px;padding:10px 14px;font-size:13px}
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+#bReset.danger{background:var(--sub);color:var(--bad)}
+
+.logo{letter-spacing:.14em;color:var(--accent);font-weight:900}
+.speed{color:var(--text)}
+.speed.dim{color:var(--muted)}
+.speedbar{width:80%;max-width:340px;height:8px;border-radius:99px;background:var(--ring);margin-top:14px;overflow:hidden}
+.speedbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fbbf24,var(--accent));transition:width .4s ease}
+.stat{background:var(--panel);border-color:var(--line)}
+.tiles .stat{border-left:4px solid var(--accent)}
+.tiles .stat:nth-child(3){border-left-color:var(--blue)}
+.tiles .stat:nth-child(2),.tiles .stat:nth-child(4){border-left-color:var(--line)}
+.start{box-shadow:0 6px 18px #0006}
+.btn.good{background:linear-gradient(180deg,#22c55e,#15803d)}
+.btn.paused{background:linear-gradient(180deg,#f59e0b,#b45309)}
+body.night .btn.good,body.night .btn.paused{background:var(--accent)}
+nav#bottom{background:var(--panel)}
+nav#bottom button.on{color:var(--accent);box-shadow:inset 0 3px var(--accent)}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.card,dialog{border-color:var(--line)}

@@ -46,6 +46,7 @@ function render() {
   const avg = ride.moving > 0 ? ride.dist / (ride.moving / 3600) : 0;
   $('speed').textContent = speedMph.toFixed(1);
   $('speed').classList.toggle('dim', !running);
+  $('bar').style.width = Math.min(100, speedMph / 40 * 100) + '%';
   $('dist').textContent = ride.dist.toFixed(2);
   $('moving').textContent = hms(ride.moving);
   $('elapsed').textContent = hms(ride.elapsed);
@@ -247,12 +248,20 @@ for (const t of ['ride', 'map', 'more']) $('nav-' + t).onclick = () => showTab(t
 
 // ---------- wiring ----------
 $('bStart').onclick = () => setRunning(!running);
-$('bReset').onclick = () => {
-  if ((track.length || pins.length || ride.elapsed) && !confirm('Delete this ride and its pins? Export it first if you want to keep it.')) return;
+function ask(title, text, okLabel) {
+  return new Promise(res => {
+    $('askTitle').textContent = title; $('askText').textContent = text; $('askOk').textContent = okLabel;
+    const dlg = $('askDlg');
+    dlg.onclose = () => res(dlg.returnValue === 'ok');
+    dlg.returnValue = ''; dlg.showModal();
+  });
+}
+$('bReset').onclick = async () => {
+  if ((track.length || pins.length || ride.elapsed) && !(await ask('Delete this ride?', `${(ride.dist).toFixed(2)} mi, ${pins.length} pins. This can't be undone. Export it first if you want to keep it.`, 'Delete'))) return;
   setRunning(false); ride = Core.newRide(); track = []; pins = []; along = null;
   write('points', s => s.clear()); saveRide(); VeloMap.set({ track, pins }); drawElevation(); render();
 };
-$('bClear').onclick = () => { if (route && confirm('Remove the loaded route?')) setRoute(null, true); };
+$('bClear').onclick = async () => { if (route && await ask('Remove route?', 'The loaded route will be cleared from the map. Your ride is not affected.', 'Remove')) setRoute(null, true); };
 $('gpxFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -271,14 +280,16 @@ $('bExport').onclick = exportGPX;
 $('bWake').onclick = () => setWake(!wakeLock);
 function applyPrefs(p) {
   voice = p.voice !== false; $('autopause').checked = p.autopause !== false;
-  document.body.classList.toggle('night', !!p.night);
+  const th = p.theme || (p.night ? 'night' : 'dark');
+  document.body.classList.remove('light', 'night'); if (th !== 'dark') document.body.classList.add(th);
+  document.querySelector('meta[name=theme-color]').content = ({ dark: '#0b0d10', light: '#ffffff', night: '#050505' })[th];
   $('bVoice').textContent = voice ? 'Voice: on' : 'Voice: off'; $('bVoice').classList.toggle('on', voice);
-  $('bTheme').textContent = p.night ? 'Day' : 'Night';
+  $('bTheme').textContent = 'Theme: ' + ({ dark: 'Dark', light: 'Light', night: 'Night' })[th];
 }
-const prefs = () => ({ voice, autopause: $('autopause').checked, night: document.body.classList.contains('night') });
+const prefs = () => ({ voice, autopause: $('autopause').checked, theme: document.body.classList.contains('night') ? 'night' : document.body.classList.contains('light') ? 'light' : 'dark' });
 function setPref(change) { const p = { ...prefs(), ...change }; applyPrefs(p); put('prefs', p); }
 $('bVoice').onclick = () => { setPref({ voice: !voice }); voice ? say('Voice on') : window.speechSynthesis?.cancel(); };
-$('bTheme').onclick = () => setPref({ night: !document.body.classList.contains('night') });
+$('bTheme').onclick = () => setPref({ theme: ({ dark: 'light', light: 'night', night: 'dark' })[prefs().theme] });
 $('autopause').onchange = () => setPref({});
 $('bTyres').onclick = $('tyreMini').onclick = () => { calcTyre(); $('tyreDlg').showModal(); };
 for (const id of ['rider', 'bike', 'width', 'setup', 'surface']) $(id).oninput = calcTyre;

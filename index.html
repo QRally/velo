@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Velo-Instrument</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Velo">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <header>
-  <b>VELO</b>
+  <b class="logo">VELO</b>
   <span class="muted small" id="clock">--:--</span>
   <span id="apState" class="muted small">Auto-pause on</span>
   <span id="gps" class="pill warn">GPS standby</span>
@@ -24,7 +24,7 @@
 
 <main>
   <section id="tab-ride" class="ride">
-    <div class="hero"><div id="speed" class="speed dim">0.0</div><div class="small bold muted">MPH</div></div>
+    <div class="hero"><div id="speed" class="speed dim">0.0</div><div class="small bold muted">MPH</div><div class="speedbar"><i id="bar"></i></div></div>
     <div class="grid2 tiles">
       <div class="stat"><label>Distance mi</label><b id="dist">0.00</b></div>
       <div class="stat"><label>Moving time</label><b id="moving">00:00:00</b></div>
@@ -83,6 +83,12 @@
 <nav id="bottom">
   <button id="nav-ride" class="on">Ride</button><button id="nav-map">Map</button><button id="nav-more">More</button>
 </nav>
+
+<dialog id="askDlg" class="card">
+  <h3 id="askTitle"></h3>
+  <p id="askText"></p>
+  <form method="dialog" class="grid2"><button class="btn big" value="cancel">Cancel</button><button class="btn big danger" id="askOk" value="ok"></button></form>
+</dialog>
 
 <dialog id="pinDlg" class="card">
   <h3>Drop pin here</h3>
