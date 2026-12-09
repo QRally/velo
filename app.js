@@ -214,7 +214,7 @@ function startSim() {
     let i = 1; while (i < pts.length - 1 && pts[i].d < d) i++;
     const a = pts[i - 1], b = pts[i], t = (d - a.d) / ((b.d - a.d) || 1), shift = sim.detour > 0 ? (sim.detour--, 0.0018) : 0;
     onFix({ lat: a.lat + (b.lat - a.lat) * t + shift, lng: a.lng + (b.lng - a.lng) * t, t: Date.now(), acc: 5,
-      alt: a.alt == null || b.alt == null ? null : a.alt + (b.alt - a.alt) * t, speed: 7.5 }, -1);
+      alt: a.alt == null || b.alt == null ? null : a.alt + (b.alt - a.alt) * t, altAcc: 5, speed: 7.5 }, -1);
     sim.metres += 7.5;
   };
   stepSim(); sim.timer = setInterval(stepSim, 1000);

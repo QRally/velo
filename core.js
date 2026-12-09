@@ -61,16 +61,16 @@ const Core = (() => {
           }
         }
         // Ascent: smooth the altitude, then only count changes of 4 m or more.
-        if (fix.alt != null && !(fix.altAcc > 30)) {
-          smooth = smooth == null ? fix.alt : smooth + (fix.alt - smooth) * 0.25;
+        if (fix.alt != null && fix.altAcc != null && fix.altAcc <= 15) {
+          smooth = smooth == null ? fix.alt : smooth + (fix.alt - smooth) * 0.08;
           if (base == null) base = smooth;
-          else if (smooth - base >= 4) { ride.ascent += (smooth - base) * 3.28084; base = smooth; }
-          else if (base - smooth >= 4) base = smooth;
+          else if (smooth - base >= 10) { ride.ascent += (smooth - base) * 3.28084; base = smooth; }
+          else if (base - smooth >= 10) base = smooth;
           if (step) {
             window_.push({ at: ride.dist * M_PER_MILE, alt: smooth });
-            while (window_.length > 2 && ride.dist * M_PER_MILE - window_[1].at >= 60) window_.shift();
+            while (window_.length > 2 && ride.dist * M_PER_MILE - window_[1].at >= 150) window_.shift();
             const run = ride.dist * M_PER_MILE - window_[0].at;
-            if (run >= 40) ride.grad = Math.max(-25, Math.min(25, (smooth - window_[0].alt) / run * 100));
+            if (run >= 100) ride.grad = Math.max(-20, Math.min(20, (smooth - window_[0].alt) / run * 100));
           }
         }
         return out;
