@@ -27,7 +27,7 @@ let running = false, sim = null, speedMph = 0, lastFix = null, lastTick = Date.n
 let watchId = null, voice = true, wantWake = false, wakeLock = null, offRoute = false, offCount = 0, lastAlert = 0, along = null, lastClimb = 0;
 const tracker = Core.tracker();
 
-const saveRide = () => { if (!sim) put('ride', { ride, pins }); };
+const saveRide = () => { if (!sim) put('ride', { ride, pins, running, at: Date.now() }); };
 
 function toast(text, ms = 3000) {
   const el = $('toast'); el.textContent = text; el.hidden = false;
@@ -185,6 +185,11 @@ function tick() {
   lastTick = now;
   const fresh = lastFix && now - lastFix.t < 5000;
   if (!fresh) speedMph = 0;
+  const warn = $('recWarn');
+  if (!running && !sim && fresh && speedMph >= 5) {
+    warn.hidden = false;
+    if (Date.now() - (tick.said || 0) > 60000) { tick.said = Date.now(); say('Ride is not recording.'); navigator.vibrate?.(300); }
+  } else warn.hidden = true;
   if (!running) return;
   ride.elapsed += dt;
   const auto = $('autopause').checked;
@@ -310,6 +315,7 @@ $('gpxFile').onchange = async e => {
   setRoute(r, true); VeloMap.fit(r.points); toast(`Loaded ${r.name}`);
 };
 $('bCentre').onclick = () => { if (!sim) startGPS(); VeloMap.recentre(); };
+$('recWarn').onclick = () => setRunning(true);
 $('bPin').onclick = () => {
   if (!lastFix || (!sim && Date.now() - lastFix.t > 15000)) { if (!sim) startGPS(); return toast('Waiting for GPS. Try again once locked.'); }
   $('pinDlg').showModal();
@@ -352,6 +358,7 @@ addEventListener('resize', drawElevation);
   const saved = await read('kv', 'get', 'ride');
   track = await read('points', 'getAll') || [];
   if (saved) { ride = saved.ride; pins = saved.pins; }
+  const resume = saved && saved.running && Date.now() - saved.at < 20 * 60000;
   if (track.length) ride.seg = Math.max(ride.seg, track[track.length - 1].seg);
   setRoute(await read('kv', 'get', 'route') || null);
   const t = await read('kv', 'get', 'tyres');
@@ -361,9 +368,11 @@ addEventListener('resize', drawElevation);
   }
   calcTyre();
   VeloMap.set({ track, pins });
-  if (track.length) { VeloMap.fit(track); toast('Your saved ride is restored. Tap Resume to carry on.', 5000); }
+  if (track.length) { VeloMap.fit(track); if (!resume) toast('Your saved ride is restored. Tap Resume to carry on.', 5000); }
   else if (route) VeloMap.fit(route.points);
   render();
+  if (resume) { setRunning(true); toast('Ride resumed automatically after the app reloaded.', 6000); }
+  else startGPS();
   setInterval(() => {
     tick(); render();
     const now = new Date(); $('clock').textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
